@@ -1,0 +1,128 @@
+# {{ report.title }}
+
+> **Question:** {{ report.query }}
+>
+> **Generated:** {{ report.generated_at.strftime("%Y-%m-%d %H:%M UTC") }} · **Tickers:** {{ report.tickers | join(", ") if report.tickers else placeholder }} · **Report ID:** `{{ report.report_id }}`
+
+## Executive Summary
+
+{{ report.executive_summary }}
+
+{% if report.key_takeaways %}
+## Key Takeaways
+
+{% for item in report.key_takeaways %}
+- {{ item }}
+{% endfor %}
+
+{% endif %}
+{% if priced %}
+## Market Snapshot
+
+| Ticker | Last Close | As of | 1D | 1W | 1M | 3M | Volatility (ann.) | Max Drawdown | RSI (14) | Trend |
+|:--|--:|:--|--:|--:|--:|--:|--:|--:|--:|:--|
+{% for snap in priced %}
+{% set p = snap.price %}
+{% set ccy = snap.fundamentals.currency if snap.fundamentals else None %}
+| **{{ snap.ticker }}** | {{ p.last_close | price(ccy) }} | {{ p.last_date }} | {{ p.change_1d_pct | pct }} | {{ p.return_1w_pct | pct }} | {{ p.return_1m_pct | pct }} | {{ p.return_3m_pct | pct }} | {{ p.volatility_annualized_pct | pct(signed=False) }} | {{ p.max_drawdown_pct | pct }} | {{ p.rsi_14 | number(1) }} | {{ p.trend | replace("_", " ") }} |
+{% endfor %}
+
+<sub>Returns and risk metrics are computed from up to {{ priced | map(attribute="price.observations") | max }} daily closes. Volatility is the annualised standard deviation of daily returns; max drawdown is the largest peak-to-trough decline over the same window.</sub>
+
+{% endif %}
+{% if fundamentals %}
+## Valuation & Fundamentals
+
+| Ticker | Company | Sector | Market Cap | P/E | Fwd P/E | PEG | Profit Margin | Op. Margin | ROE | Rev. Growth (YoY) | Beta | 52W Range |
+|:--|:--|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|:--|
+{% for snap in fundamentals %}
+{% set f = snap.fundamentals %}
+| **{{ snap.ticker }}** | {{ (f.name or placeholder) | md_cell }} | {{ (f.sector or placeholder) | md_cell }} | {{ f.market_capitalization | large(f.currency) }} | {{ f.pe_ratio | number(1) }} | {{ f.forward_pe | number(1) }} | {{ f.peg_ratio | number(2) }} | {{ f.profit_margin | ratio_pct }} | {{ f.operating_margin | ratio_pct }} | {{ f.return_on_equity | ratio_pct }} | {{ f.quarterly_revenue_growth_yoy | ratio_pct(signed=True) }} | {{ f.beta | number(2) }} | {{ f.week_52_low | price(f.currency) }} – {{ f.week_52_high | price(f.currency) }} |
+{% endfor %}
+
+{% endif %}
+{% if sentiment %}
+## News Sentiment
+
+| Ticker | Label | Score | Articles |
+|:--|:--|--:|--:|
+{% for snap in sentiment %}
+| **{{ snap.ticker }}** | {{ snap.news_sentiment.label }} | {{ snap.news_sentiment.average_score | number(3) }} | {{ snap.news_sentiment.article_count }} |
+{% endfor %}
+
+{% endif %}
+{% if report.company_analyses %}
+## Company Analysis
+
+{% for company in report.company_analyses %}
+### {{ company.ticker }} — {{ company.headline }}
+
+{{ company.analysis }}
+
+{% if company.strengths %}
+**Strengths**
+
+{% for item in company.strengths %}
+- {{ item }}
+{% endfor %}
+
+{% endif %}
+{% if company.concerns %}
+**Concerns**
+
+{% for item in company.concerns %}
+- {{ item }}
+{% endfor %}
+
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if report.market_context %}
+## Market Context
+
+{{ report.market_context }}
+
+{% endif %}
+{% if report.risks %}
+## Key Risks
+
+{% for item in report.risks %}
+- {{ item }}
+{% endfor %}
+
+{% endif %}
+{% if report.outlook %}
+## Outlook
+
+{{ report.outlook }}
+
+{% endif %}
+{% if report.research_sentiment %}
+**Overall tone of the research evidence:** {{ report.research_sentiment | capitalize }}
+
+{% endif %}
+{% if data_warnings %}
+## Data Notes
+
+{% for warning in data_warnings %}
+- {{ warning }}
+{% endfor %}
+
+{% endif %}
+{% if report.sources %}
+## Sources
+
+{% for source in web_sources %}
+- **[{{ source.id }}]** [{{ source.title | md_cell }}]({{ source.url }}){{ (" — " ~ source.published_date) if source.published_date else "" }}
+{% endfor %}
+{% for source in kb_sources %}
+- **[{{ source.id }}]** {{ source.title }} *(internal knowledge base)*
+{% endfor %}
+{% for source in data_sources %}
+- **[{{ source.id }}]** {{ source.title }}{{ (" — <" ~ source.url ~ ">") if source.url else "" }}
+{% endfor %}
+
+{% endif %}
+---
+
+<sub>**Disclaimer:** {{ report.disclaimer }}</sub>

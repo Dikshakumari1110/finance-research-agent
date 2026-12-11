@@ -1,0 +1,94 @@
+### Finance Research Agent - example requests
+### Works with the VS Code "REST Client" extension or JetBrains HTTP client.
+### Add `X-API-Key: {{apiKey}}` to /api/v1 requests if APP_API_KEY is set.
+
+@baseUrl = http://localhost:8000
+@apiKey = change-me
+
+### Liveness
+GET {{baseUrl}}/health
+
+### Readiness - which integrations are configured
+GET {{baseUrl}}/health/ready
+
+### Run a research task (blocking)
+POST {{baseUrl}}/api/v1/research
+Content-Type: application/json
+
+{
+  "query": "Compare NVIDIA and AMD on AI data-center growth, valuation and key risks",
+  "tickers": ["NVDA", "AMD"],
+  "include_web_research": true,
+  "include_knowledge_base": true,
+  "include_market_data": true
+}
+
+### Run a research task and stream agent steps (Server-Sent Events)
+POST {{baseUrl}}/api/v1/research/stream
+Content-Type: application/json
+Accept: text/event-stream
+
+{
+  "query": "What are the main risks for Apple over the next 12 months?"
+}
+
+### List recent reports
+GET {{baseUrl}}/api/v1/reports?limit=10
+
+### Get a report as JSON (replace the id)
+GET {{baseUrl}}/api/v1/reports/rpt_0123456789ab
+
+### Download a report as Markdown
+GET {{baseUrl}}/api/v1/reports/rpt_0123456789ab/markdown?download=true
+
+### Upload a filing (PDF / Markdown / text) into the knowledge base
+POST {{baseUrl}}/api/v1/documents/upload
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="acme_research_note.md"
+Content-Type: text/markdown
+
+< ../data/sample_documents/acme_research_note.md
+--boundary
+Content-Disposition: form-data; name="ticker"
+
+ACME
+--boundary
+Content-Disposition: form-data; name="doc_type"
+
+analyst_note
+--boundary--
+
+### Ingest raw text
+POST {{baseUrl}}/api/v1/documents
+Content-Type: application/json
+
+{
+  "text": "Microsoft Q1 FY2027 earnings call: Azure revenue growth accelerated, driven by AI workloads ...",
+  "metadata": {
+    "title": "MSFT Q1 FY2027 earnings call (excerpt)",
+    "ticker": "MSFT",
+    "doc_type": "earnings_call",
+    "published_date": "2026-10-28"
+  }
+}
+
+### Semantic search over the knowledge base
+POST {{baseUrl}}/api/v1/documents/search
+Content-Type: application/json
+
+{
+  "query": "supplier concentration risk",
+  "tickers": ["ACME"],
+  "top_k": 5
+}
+
+### Index statistics
+GET {{baseUrl}}/api/v1/documents/stats
+
+### Delete a document (and all its chunks)
+DELETE {{baseUrl}}/api/v1/documents/doc-0123456789abcdef
+
+### Market snapshot for one ticker
+GET {{baseUrl}}/api/v1/market/MSFT?include_news=true
