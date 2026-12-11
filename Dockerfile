@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------------------- #
 # Stage 1 - build a wheel and install it (plus dependencies) into a venv
 # ---------------------------------------------------------------------------- #
-FROM python:3.12-slim AS builder
+FROM python:3.13-slim AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -18,7 +18,7 @@ RUN pip install ".[anthropic]"
 # ---------------------------------------------------------------------------- #
 # Stage 2 - minimal runtime image, non-root user
 # ---------------------------------------------------------------------------- #
-FROM python:3.12-slim AS runtime
+FROM python:3.13-slim AS runtime
 
 LABEL org.opencontainers.image.title="finance-research-agent" \
       org.opencontainers.image.description="Multi-agent financial research API (LangGraph, Pinecone, Tavily, Alpha Vantage)" \
